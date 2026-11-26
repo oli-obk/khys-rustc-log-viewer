@@ -78,7 +78,7 @@ pub struct Message<'b> {
     state: MessageState,
 }
 
-const _: [(); std::mem::size_of::<usize>() * 20] = [(); std::mem::size_of::<Message>()];
+const _: [(); std::mem::size_of::<usize>() * 24] = [(); std::mem::size_of::<Message>()];
 
 #[derive(Default)]
 struct MessageState {

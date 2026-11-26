@@ -76,6 +76,8 @@ fn custom_parse2<'b>(
             "line_number" => result.line_number = parse_number(bump, iter)?,
             "span" => parse_span(bump, iter, &mut result.span)?,
             "spans" => parse_spans(bump, iter, &mut result.spans)?,
+            "threadName" => result.thread_name = parse_string(bump, iter)?,
+            "threadId" => result.thread_id = parse_string(bump, iter)?,
             _ => break Err(InnerParseError::UnknownField(key)),
         }
         match iter
@@ -289,6 +291,8 @@ pub struct ParsedMessage<'b> {
     pub target: &'b str,
     pub filename: &'b str,
     pub line_number: &'b str,
+    pub thread_name: &'b str,
+    pub thread_id: &'b str,
     pub span: Span<'b>,
     pub spans: &'b LinkedList<'b, Span<'b>>,
 }
