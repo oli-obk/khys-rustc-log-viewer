@@ -1,10 +1,11 @@
 use bumpalo::Bump;
 use eframe::{
     CreationContext, NativeOptions,
-    egui::{CentralPanel, Color32, Frame, Key, Modifiers, Panel, Ui},
+    egui::{CentralPanel, Color32, Frame, Key, Modifiers, Panel, Ui, UiBuilder},
     egui_wgpu,
 };
 use std::{
+    collections::BTreeMap,
     num::NonZeroUsize,
     sync::{
         Arc,
@@ -59,6 +60,8 @@ struct App<'b> {
     start_time: Option<Instant>,
     end_time: Option<Instant>,
     state: AppState,
+    /// Thread id map to thread name.
+    threads: BTreeMap<&'b str, &'b str>,
 }
 
 #[derive(Default)]
@@ -130,6 +133,7 @@ impl<'b> App<'b> {
             start_time: None,
             end_time: None,
             state: AppState::new(),
+            threads: Default::default(),
         }
     }
 
@@ -142,6 +146,8 @@ impl<'b> App<'b> {
         {
             self.messages[parent].exit = NonZeroUsize::new(self.messages.len());
         }
+        self.threads
+            .insert(message.parsed.thread_id, message.parsed.thread_name);
         self.messages.push(message);
     }
 
@@ -287,14 +293,24 @@ impl eframe::App for App<'_> {
                 ui,
                 &mut big_adjusted_scroll,
                 self.messages.len(),
-                |ui, index| {
+                &self.threads,
+                |ui, thread, index| {
                     if self.messages[index].is_displayed(&self.messages, &self.state) {
-                        if let Some(parent) = self.messages[index].parent {
+                        let (message, parent) = if let Some(parent) = self.messages[index].parent {
                             let [message, parent] =
                                 self.messages.get_disjoint_mut([index, parent]).unwrap();
-                            message.ui_outer(Some(parent), &mut self.state, ui);
+                            (message, Some(parent))
                         } else {
-                            self.messages[index].ui_outer(None, &mut self.state, ui);
+                            (&mut self.messages[index], None)
+                        };
+                        if message.parsed.thread_id == thread {
+                            message.ui_outer(parent, &mut self.state, ui);
+                        } else {
+                            // Render the message invisibly, so that all thread's messages are offset together,
+                            // making them shown by their timestamp, and thus showing interaction timings between threads
+                            ui.scope_builder(UiBuilder::new().invisible(), |ui| {
+                                message.ui_outer(parent, &mut self.state, ui)
+                            });
                         }
                     }
                 },

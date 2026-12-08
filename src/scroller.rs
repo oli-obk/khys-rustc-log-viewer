@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use eframe::egui::{InputState, Key, Modifiers, Ui, UiBuilder};
 
 #[derive(Default, Clone, PartialEq)]
@@ -61,37 +63,46 @@ pub fn key_input(input: &mut InputState, value: &mut Value, len: usize, ui_heigh
     }
 }
 
-pub fn big(ui: &mut Ui, value: &mut Value, len: usize, mut draw: impl FnMut(&mut Ui, usize)) {
-    ui.scope(|ui| {
-        let max_rect = ui.max_rect();
-        let absolute_begin = ui.next_widget_position().y;
-        ui.add_space(-value.pixel_offset);
-        ui.skip_ahead_auto_ids(value.index);
-        for index in value.index..len {
-            let begin = ui.next_widget_position().y;
-            draw(ui, index);
-            let end = ui.next_widget_position().y;
-            if end > max_rect.bottom() {
-                break;
+pub fn big(
+    ui: &mut Ui,
+    value: &mut Value,
+    len: usize,
+    threads: &BTreeMap<&str, &str>,
+    mut draw: impl FnMut(&mut Ui, &str, usize),
+) {
+    ui.columns(threads.len(), |columns| {
+        for ((thread, thread_name), ui) in threads.iter().zip(columns) {
+            ui.label(format!("{thread_name} ({thread})"));
+            let max_rect = ui.max_rect();
+            let absolute_begin = ui.next_widget_position().y;
+            ui.add_space(-value.pixel_offset);
+            ui.skip_ahead_auto_ids(value.index);
+            for index in value.index..len {
+                let begin = ui.next_widget_position().y;
+                draw(ui, thread, index);
+                let end = ui.next_widget_position().y;
+                if end > max_rect.bottom() {
+                    break;
+                }
+                if end < absolute_begin && value.index < len {
+                    value.index += 1;
+                    let size = end - begin;
+                    value.pixel_offset -= size;
+                }
             }
-            if end < absolute_begin && value.index < len {
-                value.index += 1;
-                let size = end - begin;
-                value.pixel_offset -= size;
+
+            // this messes up the drawing of the main content, idk why, so put it after
+            if value.pixel_offset < 0.0 && value.index > 0 {
+                ui.scope_builder(UiBuilder::new().sizing_pass().invisible(), |ui| {
+                    while value.pixel_offset < 0.0 && value.index > 0 {
+                        let begin = ui.next_widget_position().y;
+                        draw(ui, thread, value.index - 1);
+                        let end = ui.next_widget_position().y;
+                        value.index -= 1;
+                        value.pixel_offset += end - begin;
+                    }
+                });
             }
         }
     });
-
-    // this messes up the drawing of the main content, idk why, so put it after
-    if value.pixel_offset < 0.0 && value.index > 0 {
-        ui.scope_builder(UiBuilder::new().sizing_pass().invisible(), |ui| {
-            while value.pixel_offset < 0.0 && value.index > 0 {
-                let begin = ui.next_widget_position().y;
-                draw(ui, value.index - 1);
-                let end = ui.next_widget_position().y;
-                value.index -= 1;
-                value.pixel_offset += end - begin;
-            }
-        });
-    }
 }
