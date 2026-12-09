@@ -110,12 +110,14 @@ pub enum FilterKind {
     LineNumber,
     SpanName,
     Spans,
+    Thread,
 }
 
 impl FilterKind {
     fn run(self, message: &Message, mut visit: impl FnMut(&str) -> bool) -> bool {
         match self {
             Self::Timestamp => visit(message.parsed.timestamp),
+            Self::Thread => visit(message.parsed.thread_name),
             Self::Level => visit(message.parsed.level),
             Self::Fields => message
                 .parsed
@@ -142,10 +144,12 @@ impl FilterKind {
             Self::LineNumber => "line number",
             Self::SpanName => "span name",
             Self::Spans => "spans",
+            Self::Thread => "threads",
         }
     }
 
-    const ALL: [Self; 8] = [
+    const ALL: [Self; 9] = [
+        Self::Thread,
         Self::Timestamp,
         Self::Level,
         Self::Fields,
