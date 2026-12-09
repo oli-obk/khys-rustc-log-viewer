@@ -62,6 +62,8 @@ struct App<'b> {
     state: AppState,
     /// Thread id map to thread name.
     threads: BTreeMap<&'b str, &'b str>,
+    /// Threads to render next frame (because they have messages to show).
+    rendered_threads: BTreeMap<&'b str, &'b str>,
 }
 
 #[derive(Default)]
@@ -134,6 +136,7 @@ impl<'b> App<'b> {
             end_time: None,
             state: AppState::new(),
             threads: Default::default(),
+            rendered_threads: Default::default(),
         }
     }
 
@@ -289,11 +292,18 @@ impl eframe::App for App<'_> {
         panel.show_inside(ui, |ui| {
             let old_scroll = self.state.scroll_value.clone();
             let mut big_adjusted_scroll = old_scroll.clone();
+            let mut threads = std::mem::take(&mut self.rendered_threads);
+            if threads.is_empty() {
+                // Make sure that if all threads were filtered out once, and filters were edited,
+                // we get the threads again. We need to walk at least one thread to find all threads' messages.
+                threads = self.threads.clone();
+            }
+
             scroller::big(
                 ui,
                 &mut big_adjusted_scroll,
                 self.messages.len(),
-                &self.threads,
+                &threads,
                 |ui, thread, index| {
                     if self.messages[index].is_displayed(&self.messages, &self.state) {
                         let (message, parent) = if let Some(parent) = self.messages[index].parent {
@@ -303,6 +313,8 @@ impl eframe::App for App<'_> {
                         } else {
                             (&mut self.messages[index], None)
                         };
+                        self.rendered_threads
+                            .insert(message.parsed.thread_id, message.parsed.thread_name);
                         if message.parsed.thread_id == thread {
                             message.ui_outer(parent, &mut self.state, ui);
                         } else {

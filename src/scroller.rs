@@ -63,12 +63,12 @@ pub fn key_input(input: &mut InputState, value: &mut Value, len: usize, ui_heigh
     }
 }
 
-pub fn big(
+pub fn big<'b>(
     ui: &mut Ui,
     value: &mut Value,
     len: usize,
-    threads: &BTreeMap<&str, &str>,
-    mut draw: impl FnMut(&mut Ui, &str, usize),
+    threads: &BTreeMap<&'b str, &str>,
+    mut draw: impl FnMut(&mut Ui, &'b str, usize),
 ) {
     ui.columns(threads.len(), |columns| {
         for ((thread, thread_name), ui) in threads.iter().zip(columns) {
