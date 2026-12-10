@@ -224,7 +224,6 @@ impl eframe::App for App<'_> {
             }
         });
         scroller::clamp(&mut self.state.scroll_value, self.messages.len());
-        let mut ensure_search_onscreen = false;
         if self.state.search.entering_text || !self.state.search.is_empty() {
             Panel::bottom("search panel").show_inside(ui, |ui| {
                 if self.state.search.entering_text {
@@ -237,8 +236,12 @@ impl eframe::App for App<'_> {
                         if rsp.lost_focus() {
                             self.state.search.entering_text = false;
                         }
-                        if rsp.changed() {
-                            ensure_search_onscreen = true;
+                        if rsp.changed()
+                            && !self.state.search.is_empty()
+                            && !self.state.search.onscreen
+                            && let Some(index) = self.next_search(self.state.scroll_value.index())
+                        {
+                            self.state.scroll_value = scroller::Value::at_index(index);
                         }
                     });
                 } else {
@@ -332,12 +335,5 @@ impl eframe::App for App<'_> {
                 self.state.scroll_value = big_adjusted_scroll;
             }
         });
-        if !self.state.search.is_empty()
-            && !self.state.search.onscreen
-            && ensure_search_onscreen
-            && let Some(index) = self.next_search(self.state.scroll_value.index())
-        {
-            self.state.scroll_value = scroller::Value::at_index(index);
-        }
     }
 }
