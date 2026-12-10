@@ -193,11 +193,11 @@ impl eframe::App for App<'_> {
         let mut opened_search = false;
         ui.input_mut(|input| {
             scroller::mouse_input(input, &mut self.state.scroll_value);
-            if self.state.entering_search_text {
-                if input.consume_key(Modifiers::NONE, Key::Escape) {
-                    self.state.entering_search_text = false;
-                }
-            } else {
+            if input.consume_key(Modifiers::NONE, Key::Escape) {
+                self.state.entering_search_text = false;
+                self.state.search.clear();
+            }
+            if !self.state.entering_search_text {
                 scroller::key_input(
                     input,
                     &mut self.state.scroll_value,
@@ -210,9 +210,6 @@ impl eframe::App for App<'_> {
                     opened_search = true;
                 }
                 if !self.state.search.is_empty() {
-                    if input.consume_key(Modifiers::NONE, Key::Escape) {
-                        self.state.search = String::new();
-                    }
                     if input.consume_key(Modifiers::SHIFT, Key::N)
                         && let Some(index) = self.prev_search(self.state.scroll_value.index())
                     {
