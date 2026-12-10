@@ -15,13 +15,14 @@ use std::{
     time::Instant,
 };
 
-use crate::{filter::Filter, message::HopMessageKind, parser::DataSource};
+use crate::{filter::Filter, message::HopMessageKind, parser::DataSource, search::Search};
 
 mod cli;
 mod filter;
 mod message;
 mod parser;
 mod scroller;
+mod search;
 
 fn main() -> anyhow::Result<()> {
     let Some(data_source) = cli::parse_cmdline() else {
@@ -69,9 +70,7 @@ struct App<'b> {
 #[derive(Default)]
 struct AppState {
     scroll_value: scroller::Value,
-    entering_search_text: bool,
-    search: String,
-    search_onscreen: bool,
+    search: Search,
     timestamps: bool,
     log_levels: bool,
     targets: bool,
@@ -98,7 +97,7 @@ impl AppState {
         if self.search.is_empty() {
             false
         } else {
-            s.contains(&self.search)
+            s.contains(&self.search.needle)
         }
     }
 }
@@ -166,10 +165,10 @@ impl<'b> App<'b> {
 
     fn next_search_raw(&self, index: usize) -> bool {
         self.messages[index].is_displayed(&self.messages, &self.state)
-            && (self.messages[index].matches_search(&self.state.search) || {
+            && (self.messages[index].matches_search(&self.state.search.needle) || {
                 let mut job = String::new();
                 self.messages[index].build_text(&self.state, &mut job);
-                job.contains(&self.state.search)
+                job.contains(&self.state.search.needle)
             })
     }
 }
@@ -194,10 +193,9 @@ impl eframe::App for App<'_> {
         ui.input_mut(|input| {
             scroller::mouse_input(input, &mut self.state.scroll_value);
             if input.consume_key(Modifiers::NONE, Key::Escape) {
-                self.state.entering_search_text = false;
-                self.state.search.clear();
+                self.state.search = Default::default();
             }
-            if !self.state.entering_search_text {
+            if !self.state.search.entering_text {
                 scroller::key_input(
                     input,
                     &mut self.state.scroll_value,
@@ -205,8 +203,8 @@ impl eframe::App for App<'_> {
                     ui.clip_rect().height(),
                 );
                 if input.consume_key(Modifiers::NONE, Key::Slash) {
-                    self.state.entering_search_text = true;
-                    self.state.search.clear();
+                    self.state.search.entering_text = true;
+                    self.state.search.needle.clear();
                     opened_search = true;
                 }
                 if !self.state.search.is_empty() {
@@ -227,24 +225,24 @@ impl eframe::App for App<'_> {
         });
         scroller::clamp(&mut self.state.scroll_value, self.messages.len());
         let mut ensure_search_onscreen = false;
-        if self.state.entering_search_text || !self.state.search.is_empty() {
+        if self.state.search.entering_text || !self.state.search.is_empty() {
             Panel::bottom("search panel").show_inside(ui, |ui| {
-                if self.state.entering_search_text {
+                if self.state.search.entering_text {
                     ui.horizontal(|ui| {
                         ui.label("/");
-                        let rsp = ui.text_edit_singleline(&mut self.state.search);
+                        let rsp = ui.text_edit_singleline(&mut self.state.search.needle);
                         if opened_search {
                             rsp.request_focus();
                         }
                         if rsp.lost_focus() {
-                            self.state.entering_search_text = false;
+                            self.state.search.entering_text = false;
                         }
                         if rsp.changed() {
                             ensure_search_onscreen = true;
                         }
                     });
                 } else {
-                    ui.label(format!("/{}", self.state.search));
+                    ui.label(format!("/{}", self.state.search.needle));
                 }
             });
         }
@@ -284,7 +282,7 @@ impl eframe::App for App<'_> {
             });
             ui.add_space(2.0);
         });
-        self.state.search_onscreen = false;
+        self.state.search.onscreen = false;
         let panel = CentralPanel::default().frame(Frame::new().fill(Color32::from_rgb(38, 50, 56)));
         panel.show_inside(ui, |ui| {
             let old_scroll = self.state.scroll_value.clone();
@@ -335,7 +333,7 @@ impl eframe::App for App<'_> {
             }
         });
         if !self.state.search.is_empty()
-            && !self.state.search_onscreen
+            && !self.state.search.onscreen
             && ensure_search_onscreen
             && let Some(index) = self.next_search(self.state.scroll_value.index())
         {

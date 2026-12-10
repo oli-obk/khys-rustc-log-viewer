@@ -155,7 +155,7 @@ impl<'b> Message<'b> {
         let mut found_search = Self::handle_search(app_state, &mut job);
         let rsp = if !found_search
             && !app_state.search.is_empty()
-            && self.matches_search(&app_state.search)
+            && self.matches_search(&app_state.search.needle)
         {
             found_search = true;
             // fallback to highlight the whole message if we're not displaying the matching text
@@ -167,7 +167,7 @@ impl<'b> Message<'b> {
             ui.label(job.clone())
         };
         if found_search && ui.clip_rect().intersects(rsp.rect) {
-            app_state.search_onscreen = true;
+            app_state.search.onscreen = true;
         }
         rsp.context_menu(|ui| {
             if let Some(HopMessageKind::Enter) = self.parsed.hop_message() {
@@ -383,7 +383,7 @@ impl<'b> Message<'b> {
             return false;
         }
         let mut any = false;
-        for (ind, match_text) in job.text.match_indices(&app_state.search) {
+        for (ind, match_text) in job.text.match_indices(&app_state.search.needle) {
             any = true;
             let match_range = ind..(ind + match_text.len());
             Self::ensure_splits_at(&mut job.sections, match_range.start);
