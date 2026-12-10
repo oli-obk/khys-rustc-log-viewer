@@ -94,11 +94,9 @@ impl AppState {
     }
 
     fn matches_search(&self, s: &str) -> bool {
-        if self.search.is_empty() {
-            false
-        } else {
-            s.contains(&self.search.needle)
-        }
+        self.search
+            .needle()
+            .is_some_and(|needle| s.contains(needle))
     }
 }
 
@@ -207,7 +205,7 @@ impl eframe::App for App<'_> {
                     self.state.search.needle.clear();
                     opened_search = true;
                 }
-                if !self.state.search.is_empty() {
+                if self.state.search.needle().is_some() {
                     if input.consume_key(Modifiers::SHIFT, Key::N)
                         && let Some(index) = self.prev_search(self.state.scroll_value.index())
                     {
@@ -236,7 +234,7 @@ impl eframe::App for App<'_> {
                         self.state.search.entering_text = false;
                     }
                     if rsp.changed()
-                        && !self.state.search.is_empty()
+                        && self.state.search.needle().is_some()
                         && !self.state.search.onscreen
                         && let Some(index) = self.next_search(self.state.scroll_value.index())
                     {
@@ -244,9 +242,9 @@ impl eframe::App for App<'_> {
                     }
                 });
             });
-        } else if !self.state.search.is_empty() {
+        } else if let Some(needle) = self.state.search.needle() {
             Panel::bottom("search panel").show_inside(ui, |ui| {
-                ui.label(format!("/{}", self.state.search.needle));
+                ui.label(format!("/{needle}"));
             });
         }
         Panel::top("filter panel").show_inside(ui, |ui| {

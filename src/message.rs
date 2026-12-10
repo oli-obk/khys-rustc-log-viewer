@@ -154,8 +154,8 @@ impl<'b> Message<'b> {
         self.build_text(app_state, &mut job);
         let mut found_search = Self::handle_search(app_state, &mut job);
         let rsp = if !found_search
-            && !app_state.search.is_empty()
-            && self.matches_search(&app_state.search.needle)
+            && let Some(needle) = app_state.search.needle()
+            && self.matches_search(needle)
         {
             found_search = true;
             // fallback to highlight the whole message if we're not displaying the matching text
@@ -379,11 +379,11 @@ impl<'b> Message<'b> {
     }
 
     fn handle_search(app_state: &AppState, job: &mut LayoutJob) -> bool {
-        if app_state.search.is_empty() {
+        let Some(needle) = app_state.search.needle() else {
             return false;
-        }
+        };
         let mut any = false;
-        for (ind, match_text) in job.text.match_indices(&app_state.search.needle) {
+        for (ind, match_text) in job.text.match_indices(needle) {
             any = true;
             let match_range = ind..(ind + match_text.len());
             Self::ensure_splits_at(&mut job.sections, match_range.start);

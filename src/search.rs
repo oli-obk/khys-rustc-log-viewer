@@ -5,7 +5,8 @@ pub struct Search {
     pub onscreen: bool,
 }
 impl Search {
-    pub fn is_empty(&self) -> bool {
-        self.needle.is_empty()
+    /// Returns the search string if it is not empty
+    pub fn needle(&self) -> Option<&str> {
+        (!self.needle.is_empty()).then_some(&self.needle)
     }
 }
