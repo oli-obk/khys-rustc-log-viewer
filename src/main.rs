@@ -224,29 +224,29 @@ impl eframe::App for App<'_> {
             }
         });
         scroller::clamp(&mut self.state.scroll_value, self.messages.len());
-        if self.state.search.entering_text || !self.state.search.is_empty() {
+        if self.state.search.entering_text {
             Panel::bottom("search panel").show_inside(ui, |ui| {
-                if self.state.search.entering_text {
-                    ui.horizontal(|ui| {
-                        ui.label("/");
-                        let rsp = ui.text_edit_singleline(&mut self.state.search.needle);
-                        if opened_search {
-                            rsp.request_focus();
-                        }
-                        if rsp.lost_focus() {
-                            self.state.search.entering_text = false;
-                        }
-                        if rsp.changed()
-                            && !self.state.search.is_empty()
-                            && !self.state.search.onscreen
-                            && let Some(index) = self.next_search(self.state.scroll_value.index())
-                        {
-                            self.state.scroll_value = scroller::Value::at_index(index);
-                        }
-                    });
-                } else {
-                    ui.label(format!("/{}", self.state.search.needle));
-                }
+                ui.horizontal(|ui| {
+                    ui.label("/");
+                    let rsp = ui.text_edit_singleline(&mut self.state.search.needle);
+                    if opened_search {
+                        rsp.request_focus();
+                    }
+                    if rsp.lost_focus() {
+                        self.state.search.entering_text = false;
+                    }
+                    if rsp.changed()
+                        && !self.state.search.is_empty()
+                        && !self.state.search.onscreen
+                        && let Some(index) = self.next_search(self.state.scroll_value.index())
+                    {
+                        self.state.scroll_value = scroller::Value::at_index(index);
+                    }
+                });
+            });
+        } else if !self.state.search.is_empty() {
+            Panel::bottom("search panel").show_inside(ui, |ui| {
+                ui.label(format!("/{}", self.state.search.needle));
             });
         }
         Panel::top("filter panel").show_inside(ui, |ui| {
