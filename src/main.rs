@@ -312,7 +312,9 @@ impl eframe::App for App<'_> {
                         };
                         self.rendered_threads
                             .insert(message.parsed.thread_id, message.parsed.thread_name);
-                        if message.parsed.thread_id == thread {
+                        // If rustc does not emit thread ids, render all messages (we will only get one column anyway)
+                        if message.parsed.thread_id.is_empty() || message.parsed.thread_id == thread
+                        {
                             message.ui_outer(parent, &mut self.state, ui);
                         } else {
                             // Render the message invisibly, so that all thread's messages are offset together,
