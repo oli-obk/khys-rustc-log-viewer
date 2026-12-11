@@ -115,11 +115,11 @@ impl<'b> Message<'b> {
         })
     }
 
-    pub fn is_displayed(&self, messages: &[Message], app_state: &AppState) -> bool {
+    pub fn is_displayed(&self, messages: &[Message], filters: &[Filter]) -> bool {
         // if self.state.hide_self {
         //     return false;
         // }
-        for filter in &app_state.filters {
+        for filter in filters {
             if !filter.matches(self) {
                 return false;
             }
@@ -129,7 +129,7 @@ impl<'b> Message<'b> {
             if parent.state.hide_children {
                 return false;
             }
-            parent.is_displayed(messages, app_state)
+            parent.is_displayed(messages, filters)
         } else {
             true
         }

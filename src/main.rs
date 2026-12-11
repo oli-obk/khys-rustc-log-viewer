@@ -162,7 +162,7 @@ impl<'b> App<'b> {
     }
 
     fn next_search_raw(&self, index: usize) -> bool {
-        self.messages[index].is_displayed(&self.messages, &self.state)
+        self.messages[index].is_displayed(&self.messages, &self.state.filters)
             && (self.messages[index].matches_search(&self.state.search.needle) || {
                 let mut job = String::new();
                 self.messages[index].build_text(&self.state, &mut job);
@@ -301,7 +301,7 @@ impl eframe::App for App<'_> {
                 self.messages.len(),
                 &threads,
                 |ui, thread, index| {
-                    if self.messages[index].is_displayed(&self.messages, &self.state) {
+                    if self.messages[index].is_displayed(&self.messages, &self.state.filters) {
                         let (message, parent) = if let Some(parent) = self.messages[index].parent {
                             let [message, parent] =
                                 self.messages.get_disjoint_mut([index, parent]).unwrap();
